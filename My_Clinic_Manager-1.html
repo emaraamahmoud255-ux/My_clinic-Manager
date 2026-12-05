@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b50">
+<title>My Clinic Manager</title>
+<style>
+:root{--navy:#173b50;--teal:#167c72;--bg:#f3f6f8;--line:#dce5e9;--ink:#20313b;--muted:#687984;--white:#fff;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--navy);color:white;padding:20px 16px 18px}header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#d2e1e8;font-size:13px}
+main{max-width:900px;margin:auto;padding:14px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}.stat,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:13px}.stat small{display:block;color:var(--muted)}.stat strong{font-size:22px;display:block;margin-top:4px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}button,.tab{border:0;border-radius:10px;padding:11px 9px;background:#e4edf1;color:var(--navy);font-weight:650;font-size:14px;cursor:pointer}.tab.active,.primary{background:var(--teal);color:white}
+.panel{margin-bottom:12px}.panel h2{font-size:18px;margin:0 0 12px}.hidden{display:none!important}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid #cbd8de;border-radius:9px;background:white;font:inherit;font-size:15px;color:var(--ink)}textarea{min-height:75px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.primary{background:var(--teal)}.danger{background:#fce8e6;color:var(--red)}.muted{color:var(--muted);font-size:12px}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item strong{display:block}.item .sub{font-size:12px;color:var(--muted);margin-top:3px}.item button{padding:7px 10px;font-size:12px;margin:7px 5px 0 0}
+.pill{display:inline-block;background:#e6f4f1;color:#176b61;padding:3px 8px;border-radius:20px;font-size:11px}
+.empty{color:var(--muted);text-align:center;padding:20px 5px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}nav{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>My Clinic Manager</h1><p>إدارة عيادة العلاج الطبيعي · يعمل محلياً على هذا الجهاز</p></header>
+<main>
+<section class="stats">
+ <div class="stat"><small>إجمالي المرضى</small><strong id="sPatients">0</strong></div>
+ <div class="stat"><small>زيارات اليوم</small><strong id="sVisits">0</strong></div>
+ <div class="stat"><small>تحصيلات اليوم</small><strong id="sIncome">0 ج.م</strong></div>
+ <div class="stat"><small>إجمالي المستحقات</small><strong id="sDue">0 ج.م</strong></div>
+</section>
+<nav>
+<button class="tab active" data-tab="patients">المرضى</button>
+<button class="tab" data-tab="visits">الجلسات</button>
+<button class="tab" data-tab="accounts">الحسابات</button>
+<button class="tab" data-tab="reports">التقارير</button>
+<button class="tab" data-tab="backup">النسخ الاحتياطي</button>
+</nav>
+
+<section id="patients" class="view">
+ <div class="panel">
+  <h2 id="patientFormTitle">إضافة مريض جديد</h2>
+  <input id="pId" type="hidden">
+  <div class="row"><div><label>اسم المريض *</label><input id="pName" placeholder="الاسم بالكامل"></div><div><label>رقم الهاتف</label><input id="pPhone" type="tel" placeholder="01xxxxxxxxx"></div></div>
+  <div class="row"><div><label>العمر</label><input id="pAge" type="number" min="0" placeholder="العمر"></div><div><label>النوع</label><select id="pGender"><option value="">غير محدد</option><option>ذكر</option><option>أنثى</option></select></div></div>
+  <label>التشخيص / الشكوى الرئيسية</label><input id="pDiagnosis" placeholder="مثال: Low back pain">
+  <label>التاريخ المرضي والملاحظات الطبية</label><textarea id="pNotes" placeholder="الأعراض، التاريخ المرضي، الفحص..."></textarea>
+  <div class="actions"><button class="primary" onclick="savePatient()">حفظ بيانات المريض</button><button onclick="clearPatientForm()">إلغاء</button></div>
+ </div>
+ <div class="panel"><h2>قائمة المرضى</h2><input id="patientSearch" placeholder="ابحث بالاسم أو الهاتف..." oninput="renderPatients()"><div id="patientList"></div></div>
+</section>
+
+<section id="visits" class="view hidden">
+ <div class="panel">
+  <h2>تسجيل جلسة / زيارة</h2>
+  <label>المريض *</label><select id="vPatient"></select>
+  <div class="row"><div><label>تاريخ الزيارة</label><input id="vDate" type="date"></div><div><label>رقم الجلسة</label><input id="vNumber" type="number" min="1" placeholder="تلقائي"></div></div>
+  <div class="row"><div><label>سعر الجلسة (ج.م)</label><input id="vPrice" type="number" min="0" step="0.01" value="0"></div><div><label>المبلغ المدفوع (ج.م)</label><input id="vPaid" type="number" min="0" step="0.01" value="0"></div></div>
+  <label>تفاصيل العلاج / التمارين / الاستجابة</label><textarea id="vNotes" placeholder="Interventions, exercises, response to treatment..."></textarea>
+  <div class="actions"><button class="primary" onclick="saveVisit()">حفظ الزيارة</button></div>
+ </div>
+ <div class="panel"><h2>سجل الزيارات</h2><div id="visitList"></div></div>
+</section>
+
+<section id="accounts" class="view hidden">
+ <div class="panel"><h2>ملخص الحسابات</h2><div id="accountSummary"></div></div>
+ <div class="panel"><h2>تفاصيل حسابات المرضى</h2><div id="accountList"></div></div>
+</section>
+
+<section id="reports" class="view hidden">
+ <div class="panel"><h2>تقارير العيادة</h2><div id="reportContent"></div></div>
+</section>
+
+<section id="backup" class="view hidden">
+ <div class="panel"><h2>النسخ الاحتياطي واستعادة البيانات</h2>
+ <p class="muted">بياناتك محفوظة داخل المتصفح على هذا الجهاز. خذ نسخة احتياطية بانتظام، خصوصاً قبل تغيير الهاتف أو حذف بيانات المتصفح.</p>
+ <div class="actions"><button class="primary" onclick="exportBackup()">تنزيل نسخة احتياطية</button><button onclick="document.getElementById('restoreFile').click()">استعادة نسخة</button><input id="restoreFile" type="file" accept="application/json" class="hidden" onchange="importBackup(event)"></div>
+ <p class="muted">مهم: النسخة الاحتياطية تحتوي بيانات المرضى؛ احتفظ بها في مكان آمن ولا تشاركها مع أي شخص.</p>
+ <div class="actions"><button class="danger" onclick="clearAll()">حذف كل بيانات التطبيق</button></div>
+ </div>
+</section>
+<footer>نسخة أولية · لا ترسل بياناتك إلى الإنترنت · احتفظ بنسخة احتياطية دورية</footer>
+</main>
+<script>
+const KEY='myClinicManager_v1';
+let db=loadDB();
+function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||{patients:[],visits:[]}}catch(e){return {patients:[],visits:[]}}}
+function saveDB(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function money(n){return (Number(n)||0).toLocaleString('ar-EG',{maximumFractionDigits:2})+' ج.م'}
+function today(){return new Date().toISOString().slice(0,10)}
+document.getElementById('vDate').value=today();
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.remove('hidden');renderAll()}));
+function savePatient(){
+ const name=pName.value.trim();if(!name){alert('اكتب اسم المريض أولاً');return}
+ const data={name,phone:pPhone.value.trim(),age:pAge.value,gender:pGender.value,diagnosis:pDiagnosis.value.trim(),notes:pNotes.value.trim()};
+ if(pId.value){let p=db.patients.find(x=>x.id===pId.value);Object.assign(p,data)}else db.patients.push({id:id(),created:today(),...data});
+ clearPatientForm();saveDB();alert('تم حفظ بيانات المريض');
+}
+function clearPatientForm(){['pId','pName','pPhone','pAge','pDiagnosis','pNotes'].forEach(x=>document.getElementById(x).value='');pGender.value='';patientFormTitle.textContent='إضافة مريض جديد'}
+function editPatient(pid){let p=db.patients.find(x=>x.id===pid);if(!p)return;pId.value=p.id;pName.value=p.name;pPhone.value=p.phone;pAge.value=p.age;pGender.value=p.gender;pDiagnosis.value=p.diagnosis;pNotes.value=p.notes;patientFormTitle.textContent='تعديل بيانات المريض';window.scrollTo({top:0,behavior:'smooth'})}
+function deletePatient(pid){if(!confirm('حذف المريض وكل الزيارات المرتبطة به؟'))return;db.patients=db.patients.filter(p=>p.id!==pid);db.visits=db.visits.filter(v=>v.patientId!==pid);saveDB()}
+function renderPatients(){
+ const q=patientSearch.value.trim().toLowerCase();let arr=db.patients.filter(p=>(p.name+' '+p.phone).toLowerCase().includes(q));
+ patientList.innerHTML=arr.length?arr.map(p=>`<div class="item"><strong>${esc(p.name)} <span class="pill">${db.visits.filter(v=>v.patientId===p.id).length} جلسة</span></strong><div class="sub">${esc(p.phone||'بدون هاتف')} · ${esc(p.diagnosis||'بدون تشخيص')}</div><button onclick="editPatient('${p.id}')">تعديل</button><button class="danger" onclick="deletePatient('${p.id}')">حذف</button></div>`).join(''):'<div class="empty">لا توجد حالات مسجلة حتى الآن</div>';
+}
+function renderPatientSelect(){vPatient.innerHTML='<option value="">اختر المريض</option>'+db.patients.map(p=>`<option value="${p.id}">${esc(p.name)} - ${esc(p.phone||'')}</option>`).join('')}
+function saveVisit(){
+ if(!vPatient.value){alert('اختر المريض');return}
+ const price=Number(vPrice.value)||0,paid=Number(vPaid.value)||0;if(paid>price){if(!confirm('المبلغ المدفوع أكبر من سعر الجلسة. هل تريد المتابعة؟'))return}
+ const patientId=vPatient.value;const count=db.visits.filter(v=>v.patientId===patientId).length+1;
+ db.visits.push({id:id(),patientId,date:vDate.value||today(),number:Number(vNumber.value)||count,price,paid,notes:vNotes.value.trim()});
+ vNumber.value='';vNotes.value='';vPaid.value='0';saveDB();alert('تم تسجيل الزيارة');
+}
+function deleteVisit(vid){if(!confirm('حذف هذه الزيارة؟'))return;db.visits=db.visits.filter(v=>v.id!==vid);saveDB()}
+function renderVisits(){
+ let arr=[...db.visits].sort((a,b)=>b.date.localeCompare(a.date));
+ visitList.innerHTML=arr.length?arr.map(v=>{let p=db.patients.find(x=>x.id===v.patientId);return `<div class="item"><strong>${esc(p?.name||'مريض محذوف')} · جلسة رقم ${v.number}</strong><div class="sub">${v.date} · السعر ${money(v.price)} · المدفوع ${money(v.paid)} · المتبقي ${money(v.price-v.paid)}</div><div>${esc(v.notes||'')}</div><button class="danger" onclick="deleteVisit('${v.id}')">حذف الزيارة</button></div>`}).join(''):'<div class="empty">لا توجد زيارات مسجلة</div>';
+}
+function totals(){let price=db.visits.reduce((s,v)=>s+(+v.price||0),0),paid=db.visits.reduce((s,v)=>s+(+v.paid||0),0);return {price,paid,due:price-paid}}
+function renderAccounts(){
+ let t=totals();accountSummary.innerHTML=`<p>إجمالي قيمة الجلسات: <b>${money(t.price)}</b></p><p>إجمالي التحصيل: <b>${money(t.paid)}</b></p><p>إجمالي المستحقات: <b>${money(t.due)}</b></p>`;
+ accountList.innerHTML=db.patients.length?db.patients.map(p=>{let vs=db.visits.filter(v=>v.patientId===p.id),a=vs.reduce((s,v)=>s+(+v.price||0),0),b=vs.reduce((s,v)=>s+(+v.paid||0),0);return `<div class="item"><strong>${esc(p.name)}</strong><div class="sub">${vs.length} زيارة · إجمالي ${money(a)} · مدفوع ${money(b)} · متبقي ${money(a-b)}</div></div>`}).join(''):'<div class="empty">لا توجد بيانات حسابات</div>';
+}
+function renderReports(){
+ let t=totals(),d=today(),todayVs=db.visits.filter(v=>v.date===d),month=d.slice(0,7),monthVs=db.visits.filter(v=>v.date.startsWith(month));
+ reportContent.innerHTML=`<p>عدد المرضى: <b>${db.patients.length}</b></p><p>إجمالي الزيارات: <b>${db.visits.length}</b></p><p>زيارات اليوم: <b>${todayVs.length}</b></p><p>تحصيلات اليوم: <b>${money(todayVs.reduce((s,v)=>s+(+v.paid||0),0))}</b></p><p>عدد زيارات الشهر: <b>${monthVs.length}</b></p><p>تحصيلات الشهر: <b>${money(monthVs.reduce((s,v)=>s+(+v.paid||0),0))}</b></p><p>إجمالي المستحقات: <b>${money(t.due)}</b></p>`;
+}
+function renderDashboard(){let d=today(),vs=db.visits.filter(v=>v.date===d),t=totals();sPatients.textContent=db.patients.length;sVisits.textContent=vs.length;sIncome.textContent=money(vs.reduce((s,v)=>s+(+v.paid||0),0));sDue.textContent=money(t.due)}
+function renderAll(){renderDashboard();renderPatients();renderPatientSelect();renderVisits();renderAccounts();renderReports()}
+function exportBackup(){let blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),...db},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='My-Clinic-Backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
+function importBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.patients)||!Array.isArray(x.visits))throw Error();if(!confirm('سيتم استبدال البيانات الحالية بالنسخة المختارة. متابعة؟'))return;db={patients:x.patients,visits:x.visits};saveDB();alert('تمت استعادة النسخة')}catch(err){alert('ملف النسخة غير صالح')}};r.readAsText(f);e.target.value=''}
+function clearAll(){if(!confirm('تحذير: سيتم حذف جميع المرضى والزيارات نهائياً من هذا الجهاز. هل أنت متأكد؟'))return;if(!confirm('تأكيد أخير: هل أخذت نسخة احتياطية؟'))return;db={patients:[],visits:[]};saveDB()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+renderAll();
+</script>
+</body>
+</html>
